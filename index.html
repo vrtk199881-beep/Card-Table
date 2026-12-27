@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Card Table</title>
+  <style>
+    body { font-family: sans-serif; margin: 20px; background: #123; color: #fff; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    input, button { padding: 8px 12px; border-radius: 6px; border: 0; font-size: 15px; }
+    button { cursor: pointer; background: #2d8; color: #051; font-weight: bold; }
+    #board { display: flex; gap: 10px; flex-wrap: wrap; min-height: 120px; padding: 12px; background: rgba(255,255,255,0.08); border-radius: 10px; }
+    .card { background: #fff; color: #111; padding: 14px 18px; border-radius: 8px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h2>שולחן קלפים משותף</h2>
+  <div class="row">
+    <input id="roomInput" value="ROOM1" placeholder="קוד חדר" />
+    <button id="joinBtn">הצטרף לחדר</button>
+    <button id="dealBtn">חלק קלף</button>
+  </div>
+  <div id="status">לא מחובר לחדר</div>
+  <div id="board"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDTv6EcwcS9ujhF6r9XJiSVDQFGuDwKzOQ",
+      authDomain: "realtime-room-164b6.firebaseapp.com",
+      databaseURL: "https://realtime-room-164b6-default-rtdb.firebaseio.com",
+      projectId: "realtime-room-164b6",
+      storageBucket: "realtime-room-164b6.firebasestorage.app",
+      messagingSenderId: "956061972255",
+      appId: "1:956061972255:web:dde880939e2dd3894fa22a",
+      measurementId: "G-8F5XR3DWX7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    window.RoomSync = {
+      save(roomCode, state) {
+        return set(ref(db, `rooms/${roomCode}`), state);
+      },
+      listen(roomCode, cb) {
+        return onValue(ref(db, `rooms/${roomCode}`), (snap) => {
+          if (snap.exists()) cb(snap.val());
+        });
+      }
+    };
+
+    const deck = ["A♠", "K♥", "Q♦", "J♣", "10♠", "9♥", "8♦", "7♣"];
+    let cards = [];
+    let currentRoom = "";
+
+    function render() {
+      const board = document.getElementById("board");
+      board.innerHTML = cards.map(c => `<div class="card">${c}</div>`).join("");
+    }
+
+    document.getElementById("joinBtn").addEventListener("click", () => {
+      currentRoom = document.getElementById("roomInput").value.trim() || "ROOM1";
+      document.getElementById("status").textContent = `מחובר לחדר: ${currentRoom}`;
+      window.RoomSync.listen(currentRoom, (state) => {
+        cards = Array.isArray(state.cards) ? state.cards : [];
+        render();
+      });
+    });
+
+    document.getElementById("dealBtn").addEventListener("click", () => {
+      if (!currentRoom) return;
+      const nextCard = deck[cards.length % deck.length];
+      cards = [...cards, nextCard];
+      render();
+      window.RoomSync.save(currentRoom, { cards });
+    });
+  </script>
+</body>
+</html>
