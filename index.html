@@ -96,10 +96,12 @@
         החדר מוכן — מחכה להוראה מהמנהל
       </div>
       <div id="actionRequirementBanner" class="hidden px-4 py-1 rounded-full bg-rose-600/95 border border-rose-300/60 text-white text-xs font-extrabold shadow-lg"></div>
+      <button id="hostBatchContinueBanner" type="button" class="hidden px-4 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 border border-emerald-200/70 text-white text-xs font-extrabold shadow-lg pointer-events-auto">
+        בצע את כל הפעולות במקביל והמשך
+      </button>
     </div>
   </header>
 
-  <!-- כפתור וחלונית צ'אט קבוצתי -->
   <button id="chatToggleBtn" type="button" class="fixed left-3 bottom-20 sm:bottom-24 z-[1200] glass-gold rounded-full px-4 py-2 text-xs sm:text-sm font-extrabold text-amber-200 flex items-center gap-1.5 hover:scale-105 transition">
     <span>💬 צ'אט</span>
     <span id="chatUnreadBadge" class="hidden w-2.5 h-2.5 rounded-full bg-rose-500"></span>
@@ -117,10 +119,22 @@
     </form>
   </aside>
 
-  <aside id="hostPanel" class="fixed top-20 right-3 z-[1300] hidden glass-gold rounded-2xl p-4 w-[min(94vw,400px)] text-right space-y-3 max-h-[78dvh] overflow-y-auto">
+  <aside id="hostPanel" class="fixed top-20 right-3 z-[1300] hidden glass-gold rounded-2xl p-4 w-[min(94vw,405px)] text-right space-y-3 max-h-[78dvh] overflow-y-auto">
     <div class="flex items-center justify-between border-b border-white/10 pb-2">
       <span class="text-sm font-extrabold text-amber-300">שולחן מנהל מורחב</span>
       <button id="closeHostBtn" type="button" class="text-xs text-white/70 hover:text-white">✕</button>
+    </div>
+
+    <div id="batchTrackerBox" class="hidden space-y-2 bg-emerald-950/60 p-2.5 rounded-xl border border-emerald-400/40">
+      <div class="flex items-center justify-between text-xs font-extrabold text-emerald-200">
+        <span>מעקב ביצוע שחקנים</span>
+        <span id="batchProgressLabel">0/0</span>
+      </div>
+      <div id="batchPlayersStatus" class="space-y-1 text-[11px]"></div>
+      <div class="grid grid-cols-2 gap-1.5 pt-1">
+        <button id="executeBatchNowBtn" type="button" class="rounded-xl bg-emerald-600 hover:bg-emerald-500 py-2 text-xs font-extrabold text-white">בצע הכל והמשך</button>
+        <button id="cancelBatchBtn" type="button" class="rounded-xl bg-white/10 hover:bg-white/20 py-2 text-xs font-semibold">בטל סבב</button>
+      </div>
     </div>
 
     <div class="space-y-1.5 bg-black/25 p-2.5 rounded-xl border border-amber-400/25">
@@ -198,7 +212,6 @@
     </div>
   </aside>
 
-  <!-- התראה קופצת לשחקן על דרישת מנהל -->
   <div id="actionAlertModal" class="fixed inset-0 z-[2750] hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
     <div class="glass-gold w-full max-w-sm rounded-3xl p-6 text-center space-y-4">
       <div class="text-3xl">📢</div>
@@ -254,7 +267,6 @@
       <div class="card-table-felt" id="tableFelt">
         <div class="center-ring"></div>
 
-        <!-- קופה במרכז -->
         <div id="deckZone" class="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer" style="left:50%;top:50%;" title="קופה — המנהל יכול לגרור קלף ישירות מהערימה">
           <div class="deck-stack">
             <div class="deck-layer" style="transform:translate(4px,4px);opacity:.7;"></div>
@@ -266,7 +278,6 @@
           </div>
         </div>
 
-        <!-- פח אשפה בפינת השולחן (לא מפריע למרכז) -->
         <div id="discardZone" class="absolute -translate-x-1/2 -translate-y-1/2 w-[78px] h-[104px] rounded-xl border-2 border-dashed border-amber-300/40 bg-black/30 flex flex-col items-center justify-center text-center px-1" style="left:88%;top:82%;">
           <span class="text-base">🗑️</span>
           <span class="text-[10px] text-amber-200/90 font-extrabold">פח אשפה</span>
@@ -335,14 +346,13 @@
       { minX:75, maxX:93, minY:56, maxY:68 }
     ];
     const HEB_NUMS = { 'אחד':1,'אחת':1,'שניים':2,'שתיים':2,'שני':2,'שתי':2,'שלוש':3,'שלושה':3,'ארבע':4,'ארבעה':4,'חמש':5,'חמישה':5,'שש':6,'שישה':6,'שבע':7,'שבעה':7,'שמונה':8,'תשע':9,'תשעה':9,'עשר':10,'עשרה':10 };
-
     const TRASH_POS = { x: 88, y: 82 };
 
     let firebaseDb=null, roomRef=null, playersRef=null, hostRef=null, chatRef=null, isRemoteUpdate=false;
     let clientId = 'p_' + Math.random().toString(36).slice(2,9);
     let playerName = 'שחקן', roomCode = '', hostId = '', selectedCardId = null, undoStack = [];
     let playersList = [], pendingAction = null, serverActionReq = {}, lastShownWinnerAt = 0;
-    let lastAlertedReqId = '', chatOpen = false, lastChatCount = 0;
+    let lastAlertedReqId = '', chatOpen = false, lastChatCount = 0, seenSubmissionKeys = new Set();
 
     let state = {
       deck: [], cards: [],
@@ -380,7 +390,7 @@
         c.rot = (t - 0.5) * Math.min(18, count * 2.2);
       });
     }
-    function showToast(m, ms=2600){const e=document.getElementById('toast');e.textContent=m;e.style.opacity='1';clearTimeout(e._t);e._t=setTimeout(()=>e.style.opacity='0',ms);}
+    function showToast(m, ms=3000){const e=document.getElementById('toast');e.textContent=m;e.style.opacity='1';clearTimeout(e._t);e._t=setTimeout(()=>e.style.opacity='0',ms);}
     function shuffleArray(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
     function createDeck(){const d=[];let i=0;for(const s of SUITS)for(const r of RANKS)d.push({id:`c_${i++}_${s.id}_${r}`,suit:s.id,rank:r});return shuffleArray(d);}
     function genCode(){return Math.random().toString(36).slice(2,8).toUpperCase();}
@@ -414,20 +424,16 @@
       return Boolean(state.revealAllHands);
     }
 
-    // תיקון הספרה 10: direction="ltr" מונע מ-dir="rtl" לדחוף את ה-1 החוצה
     function getCardSVG(card){
       if(!canSeeCardFace(card)) return `<svg viewBox="0 0 100 140" direction="ltr"><rect width="100" height="140" rx="8" fill="#7f1d1d" stroke="#d4af37" stroke-width="3"/><circle cx="50" cy="70" r="14" fill="#d4af37"/></svg>`;
       const s=SUITS.find(x=>x.id===card.suit)||SUITS[0];
-      const isTen = card.rank === '10';
-      const rankSize = isTen ? 18 : 21;
-      const rankX = isTen ? 8 : 11;
+      const rankSize = card.rank === '10' ? 18 : 21;
+      const rankX = card.rank === '10' ? 8 : 11;
       return `<svg viewBox="0 0 100 140" direction="ltr"><rect width="100" height="140" rx="8" fill="#fff" stroke="#e5e7eb"/><text x="${rankX}" y="27" text-anchor="start" direction="ltr" font-family="Arial, sans-serif" font-size="${rankSize}" font-weight="800" fill="${s.color}">${card.rank}</text><text x="50" y="88" text-anchor="middle" direction="ltr" font-size="44" fill="${s.color}">${s.symbol}</text></svg>`;
     }
 
     function fallbackCutoutSVG(kind){
-      if(kind === 'hookah_img'){
-        return `<svg viewBox="0 0 120 150"><path d="M60 8 C42 22 48 42 60 52 C74 40 76 20 60 8 Z" fill="rgba(226,232,240,.42)"/><rect x="52" y="48" width="16" height="6" rx="3" fill="#b47b56"/><rect x="56" y="54" width="8" height="44" fill="#334155"/><path d="M35 140 C38 108 48 96 60 96 C72 96 82 108 85 140 Z" fill="#a86f4c"/></svg>`;
-      }
+      if(kind === 'hookah_img') return `<svg viewBox="0 0 120 150"><path d="M60 8 C42 22 48 42 60 52 C74 40 76 20 60 8 Z" fill="rgba(226,232,240,.42)"/><rect x="52" y="48" width="16" height="6" rx="3" fill="#b47b56"/><rect x="56" y="54" width="8" height="44" fill="#334155"/><path d="M35 140 C38 108 48 96 60 96 C72 96 82 108 85 140 Z" fill="#a86f4c"/></svg>`;
       return `<svg viewBox="0 0 120 150"><path d="M58 10 C42 26 48 46 60 58 C74 44 74 24 58 10 Z" fill="rgba(248,250,252,.45)"/><path d="M24 72 H86 V104 C86 122 72 132 55 132 C38 132 24 122 24 104 Z" fill="#f8fafc"/><path d="M86 82 C102 82 104 112 86 116" fill="none" stroke="#f8fafc" stroke-width="8" stroke-linecap="round"/></svg>`;
     }
 
@@ -508,18 +514,52 @@
       m.classList.remove('hidden'); m.classList.add('flex');
     }
 
-    // יצירת דרישת פעולה: אם 2 שחקנים ומעלה -> נכנס למצב מוסתר (pendingBatch)
+    function getBatchCompletionInfo(){
+      const batch = state.pendingBatch;
+      if(!batch || !Array.isArray(batch.targets) || !batch.targets.length) return { done:0, total:0, allDone:false, perPlayer:[] };
+      const subs = batch.submissions || {};
+      let done = 0;
+      const perPlayer = batch.targets.map(pid => {
+        const p = playersList.find(x => x.id === pid);
+        const needed = batch.requiredCounts?.[pid] || 1;
+        const count = Array.isArray(subs[pid]) ? subs[pid].length : 0;
+        const finished = count >= needed;
+        if(finished) done++;
+        return { pid, name: p ? p.name : pid, count, needed, finished };
+      });
+      return { done, total: batch.targets.length, allDone: done === batch.targets.length, perPlayer };
+    }
+
+    function notifyHostOfNewSubmissions(){
+      if(!isHost() || !state.pendingBatch) return;
+      const subs = state.pendingBatch.submissions || {};
+      Object.entries(subs).forEach(([pid, list]) => {
+        if(!Array.isArray(list)) return;
+        list.forEach((item, idx) => {
+          const key = `${state.pendingBatch.id}_${pid}_${idx}`;
+          if(seenSubmissionKeys.has(key)) return;
+          seenSubmissionKeys.add(key);
+          const p = playersList.find(x => x.id === pid);
+          const name = p ? p.name : 'שחקן';
+          const actionLabel = item.type === 'discard' ? (item.faceUp ? 'זרק קלף חשוף' : 'זרק קלף הפוך') : (item.type === 'reveal' ? 'בחר קלף לחשיפה' : 'בחר קלף להעברה');
+          showToast(`התרעת מנהל: ${name} ${actionLabel} (ממתין לשחרור במקביל)`, 3800);
+        });
+      });
+    }
+
     function startActionRequest(targetIds, type, count, label){
       saveUndo();
       state.actionReq = {};
       const batchId = 'b_' + Date.now();
       const isBatch = targetIds.length >= 2;
+      const requiredCounts = {};
       targetIds.forEach(pid => {
         state.actionReq[pid] = { type, count, batchId, isBatch };
+        requiredCounts[pid] = count;
       });
       if(isBatch){
-        state.pendingBatch = { id: batchId, targets: targetIds, submissions: {} };
-        state.directive = `${label} (יוצג לכולם רק אחרי שכל ${targetIds.length} השחקנים יסיימו)`;
+        state.pendingBatch = { id: batchId, targets: targetIds, requiredCounts, submissions: {} };
+        state.directive = `${label} — ממתין לביצוע של ${targetIds.length} שחקנים`;
       } else {
         state.pendingBatch = null;
         state.directive = label;
@@ -527,7 +567,6 @@
       commitState();
     }
 
-    // החלת פעולות שנשמרו במצב העיוור לאחר שכולם סיימו
     function applyBatchReveal(batch){
       if(!batch || !batch.submissions) return;
       Object.entries(batch.submissions).forEach(([pid, subs]) => {
@@ -559,11 +598,11 @@
         });
       });
       state.pendingBatch = null;
-      state.directive = 'כולם סיימו לבצע את הפעולה — הנה התוצאות ביחד!';
+      state.actionReq = {};
+      serverActionReq = {};
+      state.directive = 'המנהל הפעיל את כל הפעולות במקביל — המשחק ממשיך!';
       state.updatedAt = Date.now();
-      if(roomRef){
-        roomRef.set(state).catch(()=>showToast('שגיאת סנכרון Firebase'));
-      }
+      if(roomRef) roomRef.set(state).catch(()=>showToast('שגיאת סנכרון Firebase'));
       render();
     }
 
@@ -592,16 +631,17 @@
         return;
       }
 
-      // מצב עיוור (2+ שחקנים): שומר את הבחירה ב-pendingBatch בלי לחשוף לשאר השחקנים
+      const batchId = state.pendingBatch.id;
       const batchRef = firebaseDb.ref(`rooms/${roomCode}/state/pendingBatch/submissions/${clientId}`);
       batchRef.transaction(curr => {
         const list = Array.isArray(curr) ? curr : [];
-        list.push({ cardId: card.id, type, faceUp, toPlayerId: opts.toPlayerId || null });
+        list.push({ cardId: card.id, type, faceUp, toPlayerId: opts.toPlayerId || null, at: Date.now() });
         return list;
       }).then(() => {
         consumeReq();
-        roomRef.child(`actionReq/${clientId}`).set(state.actionReq[clientId] || null);
-        showToast('הבחירה שלך נשמרה בהצלחה — תוצג כשכולם יסיימו!', 3200);
+        if(roomRef) roomRef.child(`actionReq/${clientId}`).set(state.actionReq[clientId] || null);
+        if(chatRef) chatRef.push({ senderId:'system', name:'מערכת', text:`${playerName} ביצע את הפעולה (ממתין לשחרור המנהל)`, at:Date.now() });
+        showToast('הפעולה שלך נקלטה! המנהל קיבל התרעה וישחרר כשהכל מוכן.', 3400);
         render();
       }).catch(()=>showToast('שגיאה בשמירת הפעולה'));
     }
@@ -746,6 +786,20 @@
       document.getElementById('flipCenterBtn').classList.toggle('hidden', !host);
       if(!host) document.getElementById('hostPanel').classList.add('hidden');
       document.getElementById('toggleRevealHandsBtn').textContent = state.revealAllHands ? 'הסתר ידיים שוב' : 'חשוף ידיים לכולם';
+
+      const batchBox = document.getElementById('batchTrackerBox');
+      const continueBanner = document.getElementById('hostBatchContinueBanner');
+      if(host && state.pendingBatch){
+        const info = getBatchCompletionInfo();
+        batchBox.classList.remove('hidden');
+        document.getElementById('batchProgressLabel').textContent = `${info.done}/${info.total} סיימו`;
+        document.getElementById('batchPlayersStatus').innerHTML = info.perPlayer.map(x => `<div class="flex justify-between"><span>${x.name}</span><span class="${x.finished?'text-emerald-300 font-bold':'text-amber-200'}">${x.finished?'✓ ביצע ('+x.count+'/'+x.needed+')':'ממתין ('+x.count+'/'+x.needed+')'}</span></div>`).join('');
+        continueBanner.classList.toggle('hidden', !info.allDone);
+        continueBanner.textContent = `כל ${info.total} השחקנים סיימו — לחץ כאן לבצע הכל במקביל ולהמשיך`;
+      } else {
+        batchBox.classList.add('hidden');
+        continueBanner.classList.add('hidden');
+      }
     }
 
     function render(){
@@ -862,7 +916,8 @@
       const arr = Object.values(msgs || {}).sort((a,b)=>(a.at||0)-(b.at||0)).slice(-60);
       box.innerHTML = arr.map(m => {
         const mine = m.senderId === clientId;
-        return `<div class="${mine?'text-left':'text-right'}"><div class="inline-block max-w-[90%] rounded-xl px-2.5 py-1.5 ${mine?'bg-emerald-600/80 text-white':'bg-white/10 text-amber-100'}"><div class="text-[10px] opacity-70 font-bold">${m.name || 'שחקן'}</div><div>${(m.text||'').replace(/</g,'&lt;')}</div></div></div>`;
+        const sys = m.senderId === 'system';
+        return `<div class="${sys?'text-center':(mine?'text-left':'text-right')}"><div class="inline-block max-w-[90%] rounded-xl px-2.5 py-1.5 ${sys?'bg-amber-500/20 text-amber-200 border border-amber-400/30':(mine?'bg-emerald-600/80 text-white':'bg-white/10 text-amber-100')}"><div class="text-[10px] opacity-70 font-bold">${m.name || 'שחקן'}</div><div>${(m.text||'').replace(/</g,'&lt;')}</div></div></div>`;
       }).join('');
       box.scrollTop = box.scrollHeight;
       if(!chatOpen && arr.length > lastChatCount) document.getElementById('chatUnreadBadge').classList.remove('hidden');
@@ -887,16 +942,25 @@
         const safeReq = d.actionReq && typeof d.actionReq === 'object' ? d.actionReq : {};
         serverActionReq = JSON.parse(JSON.stringify(safeReq));
         state={...state,...d,cards:Array.isArray(d.cards)?d.cards:[],deck:Array.isArray(d.deck)?d.deck:[],props:Array.isArray(d.props)?d.props:[],actionReq:safeReq,pendingBatch:d.pendingBatch||null,winnerInfo:d.winnerInfo||null};
-        // רק המנהל משחרר את תוצאות ה-batch ברגע שכל השחקנים סיימו
-        if(isHost() && state.pendingBatch && Object.keys(state.actionReq).length === 0){
-          applyBatchReveal(state.pendingBatch);
-        } else {
-          render();
-        }
+        notifyHostOfNewSubmissions();
+        render();
         isRemoteUpdate=false;
       });
     }
 
+    function triggerBatchExecution(){
+      if(!isHost() || !state.pendingBatch) return;
+      saveUndo();
+      applyBatchReveal(state.pendingBatch);
+    }
+
+    document.getElementById('executeBatchNowBtn').onclick = triggerBatchExecution;
+    document.getElementById('hostBatchContinueBanner').onclick = triggerBatchExecution;
+    document.getElementById('cancelBatchBtn').onclick = ()=>{
+      if(!isHost()) return;
+      saveUndo(); state.pendingBatch = null; state.actionReq = {}; serverActionReq = {};
+      state.directive = 'סבב הפעולות בוטל על ידי המנהל'; commitState();
+    };
     document.getElementById('chatToggleBtn').onclick=()=>{chatOpen=!chatOpen;document.getElementById('chatPanel').classList.toggle('hidden',!chatOpen);if(chatOpen)document.getElementById('chatUnreadBadge').classList.add('hidden');};
     document.getElementById('closeChatBtn').onclick=()=>{chatOpen=false;document.getElementById('chatPanel').classList.add('hidden');};
     document.getElementById('chatForm').onsubmit=e=>{
