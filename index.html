@@ -33,7 +33,7 @@
     .table-prop.dragging { cursor:grabbing; z-index:998; }
     .seat-badge { position:absolute; z-index:35; transform:translate(-50%,-50%); }
     .seat-badge.active-turn { box-shadow:0 0 0 2px #facc15,0 0 20px rgba(250,204,21,.6); }
-    #cardContextMenu { position:fixed; z-index:2000; min-width:235px; display:none; }
+    #cardContextMenu { position:fixed; z-index:2000; min-width:245px; display:none; }
     .no-scrollbar::-webkit-scrollbar { display:none; }
     @media (max-width:768px) { .card-table-rim{width:98vw;height:74dvh;border-radius:38%/24%;padding:10px;} .card-table-felt{border-radius:38%/24%;} .deck-stack{width:56px;height:78px;} }
     @media (max-width:640px) {
@@ -51,7 +51,7 @@
   <div id="lobbyOverlay" class="fixed inset-0 z-[1500] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
     <div class="glass-gold w-full max-w-md rounded-3xl p-6 sm:p-8 text-center">
       <h1 class="text-2xl sm:text-3xl font-extrabold text-amber-300 mb-1">שולחן קלפים וירטואלי</h1>
-      <p class="text-sm text-emerald-100/80 mb-6">פותח החדר הראשון הוא גם שחקן וגם מנהל • ביצוע משותף רק אחרי שכל היעדים מסיימים</p>
+      <p class="text-sm text-emerald-100/80 mb-6">פותח החדר הראשון הוא גם שחקן וגם מנהל • תמיכה במלחמה, יניב, הולדם ובלאק ג'ק</p>
       <div class="space-y-3 text-right">
         <div>
           <label class="block text-xs font-semibold text-amber-200/90 mb-1">השם שלך</label>
@@ -83,6 +83,7 @@
       </div>
       <div class="flex items-center gap-1.5 pointer-events-auto">
         <div class="glass rounded-2xl px-3 py-1.5 text-xs font-bold text-amber-200" id="roleBadge">שחקן</div>
+        <div class="glass rounded-2xl px-3 py-1.5 text-xs font-bold text-emerald-300" id="gameModeBadge">מצב: חופשי</div>
         <div class="glass rounded-2xl px-3 py-1.5 text-xs font-bold text-white/80" id="playersCountBadge">שחקנים: 0</div>
       </div>
       <div class="glass rounded-2xl p-1 flex items-center gap-1 pointer-events-auto">
@@ -120,10 +121,23 @@
     </form>
   </aside>
 
-  <aside id="hostPanel" class="fixed top-20 right-3 z-[1300] hidden glass-gold rounded-2xl p-4 w-[min(94vw,405px)] text-right space-y-3 max-h-[78dvh] overflow-y-auto">
+  <aside id="hostPanel" class="fixed top-20 right-3 z-[1300] hidden glass-gold rounded-2xl p-4 w-[min(94vw,410px)] text-right space-y-3 max-h-[78dvh] overflow-y-auto">
     <div class="flex items-center justify-between border-b border-white/10 pb-2">
       <span class="text-sm font-extrabold text-amber-300">שולחן מנהל מורחב</span>
       <button id="closeHostBtn" type="button" class="text-xs text-white/70 hover:text-white">✕</button>
+    </div>
+
+    <!-- בחירת משחק אוטומטית -->
+    <div class="space-y-1.5 bg-emerald-950/50 p-2.5 rounded-xl border border-emerald-400/35">
+      <div class="text-xs font-bold text-emerald-200">התחל משחק מוכר עם השחקנים בחדר</div>
+      <div class="grid grid-cols-3 gap-1.5">
+        <button type="button" data-game-mode="war" class="game-mode-btn rounded-xl bg-amber-500/25 border border-amber-400/40 text-amber-200 py-1.5 text-[11px] font-extrabold">⚔️ מלחמה</button>
+        <button type="button" data-game-mode="yaniv" class="game-mode-btn rounded-xl bg-amber-500/25 border border-amber-400/40 text-amber-200 py-1.5 text-[11px] font-extrabold">🃏 יניב</button>
+        <button type="button" data-game-mode="holdem" class="game-mode-btn rounded-xl bg-amber-500/25 border border-amber-400/40 text-amber-200 py-1.5 text-[11px] font-extrabold">♠️ הולדם</button>
+        <button type="button" data-game-mode="blackjack" class="game-mode-btn rounded-xl bg-amber-500/25 border border-amber-400/40 text-amber-200 py-1.5 text-[11px] font-extrabold">🂡 בלאק ג'ק</button>
+        <button type="button" data-game-mode="free" class="game-mode-btn col-span-2 rounded-xl bg-white/10 hover:bg-white/20 py-1.5 text-[11px] font-bold">🎲 משחק חופשי</button>
+      </div>
+      <div id="gameRulesHint" class="text-[11px] text-emerald-100/80 leading-snug pt-0.5"></div>
     </div>
 
     <div id="batchTrackerBox" class="hidden space-y-2 bg-emerald-950/60 p-2.5 rounded-xl border border-emerald-400/40">
@@ -140,7 +154,7 @@
 
     <div class="space-y-1.5 bg-black/25 p-2.5 rounded-xl border border-amber-400/25">
       <div class="text-xs font-bold text-amber-200">הוראה במלל חופשי (עם אישור)</div>
-      <textarea id="hostFreeText" rows="2" placeholder='לדוגמה: "כולם לזרוק קלף אחד", "שים קלף הפוך במרכז", "אסוף יד של שחקן 1"' class="w-full rounded-xl bg-black/50 border border-white/15 px-3 py-2 text-xs text-white placeholder-white/40 focus:outline-none focus:border-amber-400"></textarea>
+      <textarea id="hostFreeText" rows="2" placeholder='לדוגמה: "בוא נשחק יניב", "נתחיל מלחמה", "כולם לזרוק 1"' class="w-full rounded-xl bg-black/50 border border-white/15 px-3 py-2 text-xs text-white placeholder-white/40 focus:outline-none focus:border-amber-400"></textarea>
       <button id="parseFreeTextBtn" type="button" class="w-full rounded-xl bg-amber-500/80 hover:bg-amber-500 text-black text-xs font-extrabold py-1.5">פרש פקודה</button>
     </div>
 
@@ -293,16 +307,17 @@
   </main>
 
   <footer class="fixed bottom-0 inset-x-0 z-50 px-2 pb-2 pointer-events-none">
-    <div class="glass rounded-2xl p-2 max-w-[1100px] mx-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pointer-events-auto">
+    <div class="glass rounded-2xl p-2 max-w-[1160px] mx-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pointer-events-auto">
       <form id="commandForm" class="hidden flex-1 flex items-center gap-2">
         <input id="commandInput" type="text"
-          placeholder='פקודת מנהל: "כולם לזרוק 1", "שים קלף הפוך במרכז", "אסוף יד של שחקן 1"'
+          placeholder='פקודת מנהל: "בוא נשחק יניב", "נתחיל מלחמה", "כולם לזרוק 1"'
           class="flex-1 rounded-xl bg-black/50 border border-white/15 px-3.5 py-2 text-xs sm:text-sm text-white placeholder-white/45 focus:outline-none focus:border-amber-400" />
         <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs sm:text-sm font-bold whitespace-nowrap">פרש</button>
       </form>
       <div id="playerInfoBar" class="flex-1 text-xs text-emerald-100/85 px-2">
-        אפשר להזיז את הקלפים שלך בתחום שלך בלבד • ברגע שכל היעדים יבצעו, האפליקציה תחשוף ותבצע לכולם יחד
+        לחץ על קלף לפעולות (זריקה חשוף/לא חשוף, העברה לקופה, למרכז או לשחקן) • כפתורי המשחק מותאמים אוטומטית
       </div>
+      <div id="modeActionsBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
       <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
         <button id="undoBtn" type="button" class="hidden px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-400/30 text-amber-200 text-xs font-semibold whitespace-nowrap">Undo</button>
         <button id="flipCenterBtn" type="button" class="hidden px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold whitespace-nowrap">הפוך מרכז</button>
@@ -346,6 +361,13 @@
       { minX:7,  maxX:25, minY:56, maxY:68 },
       { minX:75, maxX:93, minY:56, maxY:68 }
     ];
+    const GAME_MODES = {
+      free:      { label:'חופשי',      hint:'שליטה חופשית של המנהל ופעולות ישירות לכל שחקן.' },
+      war:       { label:'מלחמה',      hint:'כל החפיסה מחולקת שווה; קלף ראשון לכל שחקן נפתח למרכז לקרב.' },
+      yaniv:     { label:'יניב',      hint:'5 קלפים לכל שחקן, קלף ראשון לפח אשפה; מטרה להוריד ניקוד ולקרוא יניב.' },
+      holdem:    { label:'הולדם',     hint:'2 קלפים לכל שחקן + 3 קלפים פתוחים במרכז (פלופ).' },
+      blackjack: { label:'בלאק ג\'ק', hint:'2 קלפים לכל שחקן; משיכה מקופה, עמידה או הכרזת מנצח.' }
+    };
     const HEB_NUMS = { 'אחד':1,'אחת':1,'שניים':2,'שתיים':2,'שני':2,'שתי':2,'שלוש':3,'שלושה':3,'ארבע':4,'ארבעה':4,'חמש':5,'חמישה':5,'שש':6,'שישה':6,'שבע':7,'שבעה':7,'שמונה':8,'תשע':9,'תשעה':9,'עשר':10,'עשרה':10 };
     const TRASH_POS = { x: 88, y: 82 };
 
@@ -357,6 +379,7 @@
     let seenSubmissionKeys = new Set(), executedBatchIds = new Set(), isExecutingBatch = false;
 
     let state = {
+      gameMode: 'free',
       deck: [], cards: [],
       props: [
         { id:'p_coffee_cut', kind:'coffee_img', src:'assets/coffee.png', x:90, y:44 },
@@ -439,6 +462,54 @@
       return `<svg viewBox="0 0 120 150"><path d="M58 10 C42 26 48 46 60 58 C74 44 74 24 58 10 Z" fill="rgba(248,250,252,.45)"/><path d="M24 72 H86 V104 C86 122 72 132 55 132 C38 132 24 122 24 104 Z" fill="#f8fafc"/><path d="M86 82 C102 82 104 112 86 116" fill="none" stroke="#f8fafc" stroke-width="8" stroke-linecap="round"/></svg>`;
     }
 
+    function startGameMode(mode){
+      if(!isHost()) return showToast('רק מנהל החדר יכול להתחיל משחק');
+      if(!playersList.length) return showToast('אין שחקנים בחדר');
+      saveUndo();
+      state.gameMode = GAME_MODES[mode] ? mode : 'free';
+      state.deck = createDeck();
+      state.cards = [];
+      state.actionReq = {};
+      state.pendingBatch = null;
+      state.winnerInfo = null;
+      state.revealAllHands = false;
+      state.activeTurnId = playersList[0].id;
+
+      if(mode === 'war'){
+        const perPlayer = Math.floor(state.deck.length / playersList.length);
+        playersList.forEach(p => dealToPlayerNoSave(p.id, perPlayer));
+        playersList.forEach((p, i) => {
+          const topCardIdx = state.cards.findIndex(c => c.owner === p.id);
+          if(topCardIdx !== -1){
+            const c = state.cards[topCardIdx];
+            c.owner = 'community'; c.faceUp = true; c.revealedPublic = true;
+            c.x = 34 + (i % 6) * 6.5; c.y = 32; c.z = getMaxZ() + 1;
+            layoutPlayerHand(p.id);
+          }
+        });
+        state.directive = 'משחק מלחמה התחיל! הקלפים חולקו והקלף הראשון של כל שחקן נפתח למרכז.';
+      } else if(mode === 'yaniv'){
+        playersList.forEach(p => dealToPlayerNoSave(p.id, 5));
+        const firstDiscard = state.deck.pop();
+        if(firstDiscard) state.cards.push({...firstDiscard, owner:'discard', x:TRASH_POS.x, y:TRASH_POS.y, rot:0, faceUp:true, revealedPublic:true, z:getMaxZ()+1});
+        state.directive = 'משחק יניב התחיל! 5 קלפים לכל שחקן וקלף ראשון בפח אשפה.';
+      } else if(mode === 'holdem'){
+        playersList.forEach(p => dealToPlayerNoSave(p.id, 2));
+        for(let i=0;i<3;i++){
+          const c = state.deck.pop();
+          if(c) state.cards.push({...c, owner:'community', x:36 + i*7.5, y:30, rot:0, faceUp:true, revealedPublic:true, z:getMaxZ()+1});
+        }
+        state.directive = 'טקסס הולדם התחיל! 2 קלפים לכל שחקן + 3 קלפים במרכז.';
+      } else if(mode === 'blackjack'){
+        playersList.forEach(p => dealToPlayerNoSave(p.id, 2));
+        state.directive = 'בלאק ג\'ק התחיל! 2 קלפים לכל שחקן — משוך מהקופה או הכרז מנצח.';
+      } else {
+        state.directive = 'מצב משחק חופשי הופעל.';
+      }
+      if(chatRef) chatRef.push({ senderId:'system', name:'מערכת', text:`המנהל התחיל משחק: ${GAME_MODES[state.gameMode].label}`, at:Date.now() });
+      commitState();
+    }
+
     function evaluate5(cards){
       const vals = cards.map(c=>RANK_VAL[c.rank]||0).sort((a,b)=>b-a);
       const counts = {}; vals.forEach(v=>counts[v]=(counts[v]||0)+1);
@@ -485,7 +556,7 @@
       sel.innerHTML = playersList.map((p,i)=>`<option value="${p.id}">שחקן ${i+1}: ${p.name}</option>`).join('');
       const box = document.getElementById('suggestedWinnerBox');
       const suggestion = suggestWinner();
-      if(suggestion){ box.classList.remove('hidden'); box.textContent = `הערכה אוטומטית לפי חוקי פוקר: נראה ש-${suggestion.player.name} ניצח (${suggestion.ev.name}).`; sel.value = suggestion.player.id; }
+      if(suggestion){ box.classList.remove('hidden'); box.textContent = `הערכה אוטומטית: נראה ש-${suggestion.player.name} ניצח (${suggestion.ev.name}).`; sel.value = suggestion.player.id; }
       else { box.classList.add('hidden'); box.textContent = ''; }
       const m = document.getElementById('endGameModal'); m.classList.remove('hidden'); m.classList.add('flex');
     }
@@ -542,8 +613,7 @@
           if(seenSubmissionKeys.has(key)) return;
           seenSubmissionKeys.add(key);
           const p = playersList.find(x => x.id === pid);
-          const name = p ? p.name : 'שחקן';
-          showToast(`התרעת מנהל: ${name} ביצע את הדרישה`, 3400);
+          showToast(`התרעת מנהל: ${p ? p.name : 'שחקן'} ביצע את הדרישה`, 3400);
         });
       });
     }
@@ -557,13 +627,7 @@
         state.actionReq[pid] = { type, count, batchId, isBatch: true };
         requiredCounts[pid] = count;
       });
-      state.pendingBatch = {
-        id: batchId,
-        type,
-        targets: [...targetIds],
-        requiredCounts,
-        submissions: {}
-      };
+      state.pendingBatch = { id: batchId, type, targets: [...targetIds], requiredCounts, submissions: {} };
       state.directive = `${label} — ממתין שכל ${targetIds.length} היעדים יבצעו`;
       commitState();
     }
@@ -573,7 +637,6 @@
       if(executedBatchIds.has(batch.id) || state.lastExecutedBatchId === batch.id) return;
       isExecutingBatch = true;
       executedBatchIds.add(batch.id);
-
       const subs = batch.submissions || {};
       Object.entries(subs).forEach(([pid, list]) => {
         (list || []).forEach(sub => {
@@ -581,97 +644,83 @@
           if(!card) return;
           if(sub.type === 'discard'){
             const prevOwner = card.owner;
-            card.owner = 'discard';
-            card.faceUp = Boolean(sub.faceUp);
-            card.revealedPublic = Boolean(sub.faceUp);
-            card.rot = (Math.random()-0.5)*16;
-            card.x = TRASH_POS.x + (Math.random()-0.5)*3;
-            card.y = TRASH_POS.y + (Math.random()-0.5)*3;
-            card.z = getMaxZ()+1;
+            card.owner = 'discard'; card.faceUp = Boolean(sub.faceUp); card.revealedPublic = Boolean(sub.faceUp);
+            card.rot = (Math.random()-0.5)*16; card.x = TRASH_POS.x + (Math.random()-0.5)*3; card.y = TRASH_POS.y + (Math.random()-0.5)*3; card.z = getMaxZ()+1;
             if(prevOwner && prevOwner !== 'community' && prevOwner !== 'discard') layoutPlayerHand(prevOwner);
           } else if(sub.type === 'reveal'){
-            card.revealedPublic = true;
-            card.faceUp = true;
-            card.z = getMaxZ()+1;
+            card.revealedPublic = true; card.faceUp = true; card.z = getMaxZ()+1;
           } else if(sub.type === 'pass' && sub.toPlayerId){
             const prevOwner = card.owner;
-            card.owner = sub.toPlayerId;
-            card.faceUp = false;
-            card.revealedPublic = false;
-            card.z = getMaxZ()+1;
+            card.owner = sub.toPlayerId; card.faceUp = false; card.revealedPublic = false; card.z = getMaxZ()+1;
             if(prevOwner && prevOwner !== 'community' && prevOwner !== 'discard') layoutPlayerHand(prevOwner);
             layoutPlayerHand(sub.toPlayerId);
           }
         });
       });
-
-      state.pendingBatch = null;
-      state.actionReq = {};
-      serverActionReq = {};
-      state.lastExecutedBatchId = batch.id;
+      state.pendingBatch = null; state.actionReq = {}; serverActionReq = {}; state.lastExecutedBatchId = batch.id;
       state.directive = 'כולם ביצעו את הדרישה — האפליקציה חשפה וביצעה לכולם יחד!';
       state.updatedAt = Date.now();
       if(chatRef) chatRef.push({ senderId:'system', name:'מערכת', text:'כל היעדים ביצעו את הדרישה — הפעולות בוצעו ונחשפו לכולם יחד.', at:Date.now() });
-
       const finish = () => { isExecutingBatch = false; render(); };
-      if(roomRef) roomRef.set(state).then(finish).catch(finish);
-      else finish();
+      if(roomRef) roomRef.set(state).then(finish).catch(finish); else finish();
+    }
+
+    function executeDirectCardMove(card, mode, opts={}){
+      const prevOwner = card.owner;
+      if(mode === 'discard'){
+        const faceUp = Boolean(opts.faceUp);
+        card.owner = 'discard'; card.faceUp = faceUp; card.revealedPublic = faceUp;
+        card.rot = (Math.random()-0.5)*16; card.x = TRASH_POS.x + (Math.random()-0.5)*3; card.y = TRASH_POS.y + (Math.random()-0.5)*3; card.z = getMaxZ()+1;
+      } else if(mode === 'deck'){
+        state.cards = state.cards.filter(c => c.id !== card.id);
+        state.deck.push({ id:card.id, suit:card.suit, rank:card.rank });
+      } else if(mode === 'center'){
+        const faceUp = opts.faceUp !== undefined ? Boolean(opts.faceUp) : true;
+        card.owner = 'community'; card.faceUp = faceUp; card.revealedPublic = faceUp;
+        card.x = 36 + (Math.random()*28); card.y = 26 + (Math.random()*14); card.z = getMaxZ()+1;
+      } else if(mode === 'pass' && opts.toPlayerId){
+        card.owner = opts.toPlayerId; card.faceUp = false; card.revealedPublic = false; card.z = getMaxZ()+1;
+        layoutPlayerHand(opts.toPlayerId);
+      }
+      if(prevOwner && prevOwner !== 'community' && prevOwner !== 'discard') layoutPlayerHand(prevOwner);
+
+      if(isHost()){ saveUndo(); commitState(); return; }
+      state.updatedAt = Date.now();
+      render();
+      if(roomRef) roomRef.set(state).catch(()=>showToast('שגיאת סנכרון Firebase'));
     }
 
     function submitPlayerAction(card, type, opts={}){
       const req = getMyReq();
-      if(!req || req.type !== type) return showToast('אין דרישה פעילה מתאימה מהמנהל');
-      if(card.owner !== clientId) return showToast('אפשר לבצע פעולה רק על הקלפים שלך');
-
-      const faceUp = opts.faceUp !== undefined ? opts.faceUp : true;
-      const batch = state.pendingBatch;
-      const submission = { cardId: card.id, type, faceUp, toPlayerId: opts.toPlayerId || null, at: Date.now() };
-
-      consumeReq();
-
-      if(firebaseDb && roomCode && batch && batch.id){
-        const subRef = firebaseDb.ref(`rooms/${roomCode}/state/pendingBatch/submissions/${clientId}`);
-        subRef.transaction(curr => {
-          const list = Array.isArray(curr) ? curr : [];
-          list.push(submission);
-          return list;
-        }).then(res => {
-          const updates = { updatedAt: Date.now() };
-          updates[`actionReq/${clientId}`] = state.actionReq[clientId] || null;
-          roomRef.update(updates).catch(()=>{});
-          if(chatRef) chatRef.push({ senderId:'system', name:'מערכת', text:`${playerName} ביצע את הדרישה`, at:Date.now() });
-          showToast('הביצוע שלך נרשם! מחכים לשאר היעדים.', 3000);
-
-          const latestBatch = JSON.parse(JSON.stringify(batch));
-          latestBatch.submissions = latestBatch.submissions || {};
-          latestBatch.submissions[clientId] = res.snapshot.val() || [submission];
-          if(isHost()){
-            const info = checkBatchDoneFromObj(latestBatch);
-            if(info.allDone) applyBatchReveal(latestBatch);
-          }
-          render();
-        }).catch(()=>showToast('שגיאה בשמירת הביצוע'));
-        return;
+      if(req && req.type === type && card.owner === clientId){
+        const faceUp = opts.faceUp !== undefined ? opts.faceUp : true;
+        const batch = state.pendingBatch;
+        const submission = { cardId: card.id, type, faceUp, toPlayerId: opts.toPlayerId || null, at: Date.now() };
+        consumeReq();
+        if(firebaseDb && roomCode && batch && batch.id){
+          const subRef = firebaseDb.ref(`rooms/${roomCode}/state/pendingBatch/submissions/${clientId}`);
+          subRef.transaction(curr => { const list = Array.isArray(curr) ? curr : []; list.push(submission); return list; }).then(res => {
+            const updates = { updatedAt: Date.now() };
+            updates[`actionReq/${clientId}`] = state.actionReq[clientId] || null;
+            roomRef.update(updates).catch(()=>{});
+            if(chatRef) chatRef.push({ senderId:'system', name:'מערכת', text:`${playerName} ביצע את הדרישה`, at:Date.now() });
+            showToast('הביצוע שלך נרשם! מחכים לשאר היעדים.', 3000);
+            const latestBatch = JSON.parse(JSON.stringify(batch));
+            latestBatch.submissions = latestBatch.submissions || {};
+            latestBatch.submissions[clientId] = res.snapshot.val() || [submission];
+            if(isHost() && checkBatchDoneFromObj(latestBatch).allDone) applyBatchReveal(latestBatch);
+            render();
+          }).catch(()=>showToast('שגיאה בשמירת הביצוע'));
+          return;
+        }
       }
-
-      if(!state.pendingBatch) return;
-      state.pendingBatch.submissions = state.pendingBatch.submissions || {};
-      state.pendingBatch.submissions[clientId] = state.pendingBatch.submissions[clientId] || [];
-      state.pendingBatch.submissions[clientId].push(submission);
-      const info = checkBatchDoneFromObj(state.pendingBatch);
-      if(info.allDone) applyBatchReveal(state.pendingBatch);
-      else render();
+      executeDirectCardMove(card, type, opts);
     }
 
     function checkBatchDoneFromObj(batch){
       if(!batch || !Array.isArray(batch.targets) || !batch.targets.length) return { allDone:false };
       const subs = batch.submissions || {};
-      const allDone = batch.targets.every(pid => {
-        const needed = batch.requiredCounts?.[pid] || 1;
-        const count = Array.isArray(subs[pid]) ? subs[pid].length : 0;
-        return count >= needed;
-      });
-      return { allDone };
+      return { allDone: batch.targets.every(pid => (Array.isArray(subs[pid]) ? subs[pid].length : 0) >= (batch.requiredCounts?.[pid] || 1)) };
     }
 
     function parseNumber(text, fallback=1){
@@ -689,6 +738,10 @@
 
     function interpretCommand(raw){
       const text = (raw || '').trim(); if(!text) return null;
+      if(text.includes('מלחמה')) return { desc:'להתחיל משחק מלחמה עם השחקנים בחדר', run:()=>startGameMode('war') };
+      if(text.includes('יניב')) return { desc:'להתחיל משחק יניב עם השחקנים בחדר', run:()=>startGameMode('yaniv') };
+      if(text.includes('הולדם') || text.includes('פוקר')) return { desc:'להתחיל טקסס הולדם עם השחקנים בחדר', run:()=>startGameMode('holdem') };
+      if(text.includes('בלאק') || text.includes('21')) return { desc:'להתחיל בלאק ג\'ק עם השחקנים בחדר', run:()=>startGameMode('blackjack') };
       if(text.includes('החזר זריקה') || text.includes('פח אשפה לקופה')){
         return { desc:'להחזיר את הקלפים מפח האשפה לקופה ולערבב', run:()=>{ saveUndo(); const disc=state.cards.filter(c=>c.owner==='discard'); state.cards=state.cards.filter(c=>c.owner!=='discard'); disc.forEach(c=>state.deck.push({id:c.id,suit:c.suit,rank:c.rank})); state.deck=shuffleArray(state.deck); state.directive='הקלפים מפח האשפה הוחזרו לקופה'; commitState(); }};
       }
@@ -722,10 +775,6 @@
         if(text.includes('כולם')) return { desc:`לחלק לכולם ${amt} קלפים`, run:()=>{ saveUndo(); playersList.forEach(p=>dealToPlayerNoSave(p.id,amt)); state.directive=`חולקו ${amt} קלפים לכולם`; commitState(); }};
         const target = findPlayerByText(text);
         if(target) return { desc:`לחלק ל-${target.name} ${amt} קלפים`, run:()=>dealToPlayer(target.id,amt) };
-      }
-      if(text.includes('תור')){
-        const target = findPlayerByText(text);
-        if(target) return { desc:`להעביר תור ל-${target.name}`, run:()=>{ saveUndo(); state.activeTurnId=target.id; state.directive=`תור ${target.name}`; commitState(); }};
       }
       return { desc:`לשדר הודעת מנהל: "${text}"`, run:()=>{ saveUndo(); state.directive=text; commitState(); }};
     }
@@ -778,33 +827,71 @@
       selectedCardId = card.id;
       const m = document.getElementById('cardContextMenu'); m.innerHTML = '';
       const addBtn = (label, fn, extra='')=>{const b=document.createElement('button');b.type='button';b.className=`w-full text-right px-3 py-2 rounded-xl hover:bg-white/10 text-xs font-semibold ${extra}`;b.textContent=label;b.onclick=()=>{m.style.display='none';fn();};m.appendChild(b);};
-      const req = getMyReq();
-      if(req && card.owner === clientId){
-        if(req.type==='discard'){
-          addBtn(`🗑️ זרוק חשוף (נשארו ${req.count})`, ()=>submitPlayerAction(card,'discard',{faceUp:true}), 'text-rose-300');
-          addBtn(`🙈 זרוק לא חשוף / הפוך (נשארו ${req.count})`, ()=>submitPlayerAction(card,'discard',{faceUp:false}), 'text-amber-200');
-        } else if(req.type==='reveal'){
-          addBtn(`👁️ חשוף קלף זה (נשארו ${req.count})`, ()=>submitPlayerAction(card,'reveal'), 'text-sky-300');
-        } else if(req.type==='pass'){
-          playersList.forEach((p,i)=>{if(p.id!==clientId)addBtn(`➡️ העבר ל-${p.name} (שחקן ${i+1})`, ()=>submitPlayerAction(card,'pass',{toPlayerId:p.id}), 'text-purple-300');});
-        }
-      }
+      const canAct = isHost() || card.owner === clientId;
+      if(!canAct) return showToast('אפשר לגעת רק בקלפים שלך');
+
+      addBtn('🗑️ זרוק לפח (חשוף)', ()=>submitPlayerAction(card,'discard',{faceUp:true}), 'text-rose-300');
+      addBtn('🙈 זרוק לפח (לא חשוף)', ()=>submitPlayerAction(card,'discard',{faceUp:false}), 'text-amber-200');
+      addBtn('📥 העבר לקופה', ()=>submitPlayerAction(card,'deck'), 'text-emerald-300');
+      addBtn('🃏 העבר למרכז (חשוף)', ()=>submitPlayerAction(card,'center',{faceUp:true}), 'text-sky-300');
+      addBtn('🙈 העבר למרכז (הפוך)', ()=>submitPlayerAction(card,'center',{faceUp:false}), 'text-sky-200');
+      playersList.forEach((p,i)=>{ if(p.id!==card.owner) addBtn(`➡️ העבר ל-${p.name} (שחקן ${i+1})`, ()=>submitPlayerAction(card,'pass',{toPlayerId:p.id}), 'text-purple-300'); });
+
       if(isHost()){
-        addBtn('🔄 הפוך קלף', ()=>{saveUndo();card.faceUp=!card.faceUp;card.revealedPublic=card.faceUp;commitState();});
-        addBtn('🃏 פתח למרכז (חשוף)', ()=>{saveUndo();const prev=card.owner;card.owner='community';card.faceUp=true;card.x=45+(Math.random()-0.5)*16;card.y=28;card.z=getMaxZ()+1;if(prev&&prev!=='community'&&prev!=='discard')layoutPlayerHand(prev);commitState();});
-        addBtn('🙈 הנח במרכז (הפוך)', ()=>{saveUndo();const prev=card.owner;card.owner='community';card.faceUp=false;card.revealedPublic=false;card.x=45+(Math.random()-0.5)*16;card.y=28;card.z=getMaxZ()+1;if(prev&&prev!=='community'&&prev!=='discard')layoutPlayerHand(prev);commitState();});
-        addBtn('📥 החזר לראש הקופה', ()=>{saveUndo();const prev=card.owner;state.cards=state.cards.filter(c=>c.id!==card.id);state.deck.push({id:card.id,suit:card.suit,rank:card.rank});if(prev&&prev!=='community'&&prev!=='discard')layoutPlayerHand(prev);commitState();},'text-amber-200');
-      } else if(!req){
-        if(card.owner!==clientId) return showToast('אפשר לגעת רק בקלפים שלך');
-        return showToast('אפשר להזיז את הקלפים שלך בתחום שלך, אבל אי אפשר לחשוף או לזרוק בלי דרישה מהמנהל');
+        addBtn('🔄 הפוך קלף במקום', ()=>{saveUndo();card.faceUp=!card.faceUp;card.revealedPublic=card.faceUp;commitState();});
       }
-      if(!m.children.length) return;
-      m.style.display='block'; m.style.left=Math.min(window.innerWidth-245,x)+'px'; m.style.top=Math.min(window.innerHeight-250,y)+'px';
+      m.style.display='block'; m.style.left=Math.min(window.innerWidth-255,x)+'px'; m.style.top=Math.min(window.innerHeight-280,y)+'px';
+    }
+
+    function renderModeActionsBar(){
+      const bar = document.getElementById('modeActionsBar');
+      const mode = state.gameMode || 'free';
+      const btns = [];
+      const add = (label, fn, cls='bg-white/10 hover:bg-white/20') => btns.push({ label, fn, cls });
+
+      if(mode === 'war'){
+        if(isHost()){
+          add('⚔️ קרב חדש', ()=>startGameMode('war'), 'bg-amber-500/25 border border-amber-400/40 text-amber-200');
+          add('📥 אסוף מרכז לקופה', ()=>{saveUndo();const comm=state.cards.filter(c=>c.owner==='community');state.cards=state.cards.filter(c=>c.owner!=='community');comm.forEach(c=>state.deck.push({id:c.id,suit:c.suit,rank:c.rank}));state.directive='קלפי הקרב נאספו לקופה';commitState();}, 'bg-emerald-600/80');
+        }
+      } else if(mode === 'yaniv'){
+        add('🏆 קרא יניב!', ()=>{
+          if(chatRef) chatRef.push({ senderId:'system', name:'יניב!', text:`${playerName} קרא יניב!`, at:Date.now() });
+          if(isHost()){ saveUndo(); state.revealAllHands=true; state.directive=`${playerName} קרא יניב! כל הידיים נחשפו.`; commitState(); }
+          else showToast('קראת יניב! המנהל יחשוף את הידיים.');
+        }, 'bg-amber-500/30 border border-amber-300/60 text-amber-200 font-extrabold');
+        if(isHost()) add('🃏 יניב חדש', ()=>startGameMode('yaniv'), 'bg-emerald-600/80');
+      } else if(mode === 'holdem' && isHost()){
+        add('+1 מרכז', ()=>openCenter(1,true), 'bg-sky-600/80');
+        add('🃏 הולדם חדש', ()=>startGameMode('holdem'), 'bg-emerald-600/80');
+      } else if(mode === 'blackjack'){
+        add('➕ משוך 1', ()=>{
+          if(!state.deck.length) return showToast('הקופה ריקה');
+          const c = state.deck.pop();
+          state.cards.push({...c, owner:clientId, x:50, y:50, rot:0, faceUp:false, revealedPublic:false, z:getMaxZ()+1});
+          layoutPlayerHand(clientId);
+          if(isHost()) commitState(); else if(roomRef) roomRef.set(state).catch(()=>{});
+        }, 'bg-emerald-600/80');
+        if(isHost()) add('🂡 בלאק ג\'ק חדש', ()=>startGameMode('blackjack'), 'bg-amber-500/25 border border-amber-400/40 text-amber-200');
+      }
+
+      bar.innerHTML = '';
+      btns.forEach(b => {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = `px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap ${b.cls}`;
+        el.textContent = b.label;
+        el.onclick = b.fn;
+        bar.appendChild(el);
+      });
     }
 
     function updateHostUI(){
       const host = isHost();
+      const modeCfg = GAME_MODES[state.gameMode] || GAME_MODES.free;
       document.getElementById('roleBadge').textContent = host ? 'מנהל + שחקן' : 'שחקן';
+      document.getElementById('gameModeBadge').textContent = `מצב: ${modeCfg.label}`;
+      document.getElementById('gameRulesHint').textContent = modeCfg.hint;
       document.getElementById('toggleHostBtn').classList.toggle('hidden', !host);
       document.getElementById('endGameHeaderBtn').classList.toggle('hidden', !host);
       document.getElementById('commandForm').classList.toggle('hidden', !host);
@@ -813,6 +900,7 @@
       document.getElementById('flipCenterBtn').classList.toggle('hidden', !host);
       if(!host) document.getElementById('hostPanel').classList.add('hidden');
       document.getElementById('toggleRevealHandsBtn').textContent = state.revealAllHands ? 'הסתר ידיים שוב' : 'חשוף ידיים לכולם';
+      renderModeActionsBar();
 
       const sharedBanner = document.getElementById('sharedBatchStatusBanner');
       const batchBox = document.getElementById('batchTrackerBox');
@@ -821,26 +909,14 @@
       if(state.pendingBatch){
         const info = getBatchCompletionInfo();
         sharedBanner.classList.remove('hidden');
-        sharedBanner.innerHTML = info.perPlayer.map(x =>
-          `<span class="px-2 py-0.5 rounded-full ${x.finished?'bg-emerald-600/80 text-white font-bold':'bg-white/10 text-amber-200'}">${x.name}: ${x.finished?'✓ ביצע את הדרישה':'ממתין ('+x.count+'/'+x.needed+')'}</span>`
-        ).join('');
-
+        sharedBanner.innerHTML = info.perPlayer.map(x => `<span class="px-2 py-0.5 rounded-full ${x.finished?'bg-emerald-600/80 text-white font-bold':'bg-white/10 text-amber-200'}">${x.name}: ${x.finished?'✓ ביצע את הדרישה':'ממתין ('+x.count+'/'+x.needed+')'}</span>`).join('');
         if(host){
           batchBox.classList.remove('hidden');
           document.getElementById('batchProgressLabel').textContent = `${info.done}/${info.total} ביצעו`;
-          document.getElementById('batchPlayersStatus').innerHTML = info.perPlayer.map(x =>
-            `<div class="flex justify-between"><span>${x.name}</span><span class="${x.finished?'text-emerald-300 font-bold':'text-amber-200'}">${x.finished?'✓ ביצע את הדרישה':'ממתין ('+x.count+'/'+x.needed+')'}</span></div>`
-          ).join('');
+          document.getElementById('batchPlayersStatus').innerHTML = info.perPlayer.map(x => `<div class="flex justify-between"><span>${x.name}</span><span class="${x.finished?'text-emerald-300 font-bold':'text-amber-200'}">${x.finished?'✓ ביצע את הדרישה':'ממתין ('+x.count+'/'+x.needed+')'}</span></div>`).join('');
           continueBanner.classList.toggle('hidden', !info.allDone);
-        } else {
-          batchBox.classList.add('hidden');
-          continueBanner.classList.add('hidden');
-        }
-      } else {
-        sharedBanner.classList.add('hidden');
-        batchBox.classList.add('hidden');
-        continueBanner.classList.add('hidden');
-      }
+        } else { batchBox.classList.add('hidden'); continueBanner.classList.add('hidden'); }
+      } else { sharedBanner.classList.add('hidden'); batchBox.classList.add('hidden'); continueBanner.classList.add('hidden'); }
     }
 
     function render(){
@@ -880,8 +956,7 @@
         el.className = `table-prop ${isCut?'cutout-prop':'emoji-prop'} ${isHost()?'':'locked'}`;
         el.style.left = p.x+'%'; el.style.top = p.y+'%';
         if(isCut){
-          const img = document.createElement('img');
-          img.className = 'cutout-img';
+          const img = document.createElement('img'); img.className = 'cutout-img';
           img.src = p.src || (p.kind==='hookah_img'?'assets/hookah.png':'assets/coffee.png');
           img.alt = p.kind === 'hookah_img' ? 'נרגילה' : 'קפה';
           img.onerror = () => { el.innerHTML = fallbackCutoutSVG(p.kind); };
@@ -914,11 +989,7 @@
           const up=ev=>{el.classList.remove('dragging');el.releasePointerCapture(ev.pointerId);el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);
             if(moved){
               const nx=((sl+(ev.clientX-sx))/f.width)*100, ny=((st+(ev.clientY-sy))/f.height)*100;
-              if(isInDiscardZone(nx, ny)){
-                if(req && req.type==='discard' && isMine) openCardMenu(card, ev.clientX, ev.clientY);
-                else { showToast('זריקה לפח מתבצעת לפי דרישה פעילה מהמנהל'); render(); }
-                return;
-              }
+              if(isInDiscardZone(nx, ny)){ if(isMine||isHost()) openCardMenu(card, ev.clientX, ev.clientY); else render(); return; }
               if(!isHost()){
                 const pt = clampToBox(nx, ny, myBox); card.x = pt.x; card.y = pt.y; card.z = getMaxZ() + 1;
                 pushPlayerCardUpdate(state.cards.indexOf(card), false); return;
@@ -968,8 +1039,7 @@
       const box = document.getElementById('chatMessages');
       const arr = Object.values(msgs || {}).sort((a,b)=>(a.at||0)-(b.at||0)).slice(-60);
       box.innerHTML = arr.map(m => {
-        const mine = m.senderId === clientId;
-        const sys = m.senderId === 'system';
+        const mine = m.senderId === clientId, sys = m.senderId === 'system';
         return `<div class="${sys?'text-center':(mine?'text-left':'text-right')}"><div class="inline-block max-w-[90%] rounded-xl px-2.5 py-1.5 ${sys?'bg-amber-500/20 text-amber-200 border border-amber-400/30':(mine?'bg-emerald-600/80 text-white':'bg-white/10 text-amber-100')}"><div class="text-[10px] opacity-70 font-bold">${m.name || 'שחקן'}</div><div>${(m.text||'').replace(/</g,'&lt;')}</div></div></div>`;
       }).join('');
       box.scrollTop = box.scrollHeight;
@@ -980,10 +1050,8 @@
     function bindRoom(){
       if(roomRef)roomRef.off();if(playersRef)playersRef.off();if(hostRef)hostRef.off();if(chatRef)chatRef.off();
       if(!firebaseDb||!roomCode)return;
-      hostRef=firebaseDb.ref(`rooms/${roomCode}/hostId`);
-      roomRef=firebaseDb.ref(`rooms/${roomCode}/state`);
-      playersRef=firebaseDb.ref(`rooms/${roomCode}/players`);
-      chatRef=firebaseDb.ref(`rooms/${roomCode}/chat`);
+      hostRef=firebaseDb.ref(`rooms/${roomCode}/hostId`); roomRef=firebaseDb.ref(`rooms/${roomCode}/state`);
+      playersRef=firebaseDb.ref(`rooms/${roomCode}/players`); chatRef=firebaseDb.ref(`rooms/${roomCode}/chat`);
       hostRef.transaction(c=>c||clientId);
       hostRef.on('value',s=>{hostId=s.val()||'';render();});
       const myRef=playersRef.child(clientId);myRef.set({id:clientId,name:playerName,joinedAt:Date.now()});myRef.onDisconnect().remove();
@@ -994,39 +1062,20 @@
         isRemoteUpdate=true;
         const safeReq = d.actionReq && typeof d.actionReq === 'object' ? d.actionReq : {};
         serverActionReq = JSON.parse(JSON.stringify(safeReq));
-        state={...state,...d,cards:Array.isArray(d.cards)?d.cards:[],deck:Array.isArray(d.deck)?d.deck:[],props:Array.isArray(d.props)?d.props:[],actionReq:safeReq,pendingBatch:d.pendingBatch||null,lastExecutedBatchId:d.lastExecutedBatchId||'',winnerInfo:d.winnerInfo||null};
-        notifyHostOfNewSubmissions();
-        render();
-        if(isHost() && state.pendingBatch && checkBatchDoneFromObj(state.pendingBatch).allDone){
-          applyBatchReveal(state.pendingBatch);
-        }
+        state={...state,...d,gameMode:d.gameMode||'free',cards:Array.isArray(d.cards)?d.cards:[],deck:Array.isArray(d.deck)?d.deck:[],props:Array.isArray(d.props)?d.props:[],actionReq:safeReq,pendingBatch:d.pendingBatch||null,lastExecutedBatchId:d.lastExecutedBatchId||'',winnerInfo:d.winnerInfo||null};
+        notifyHostOfNewSubmissions(); render();
+        if(isHost() && state.pendingBatch && checkBatchDoneFromObj(state.pendingBatch).allDone) applyBatchReveal(state.pendingBatch);
         isRemoteUpdate=false;
       });
     }
 
-    function triggerBatchExecution(){
-      if(!isHost() || !state.pendingBatch) return;
-      saveUndo();
-      applyBatchReveal(state.pendingBatch);
-    }
-
-    document.getElementById('executeBatchNowBtn').onclick = triggerBatchExecution;
-    document.getElementById('hostBatchContinueBanner').onclick = triggerBatchExecution;
-    document.getElementById('cancelBatchBtn').onclick = ()=>{
-      if(!isHost()) return;
-      saveUndo(); state.pendingBatch = null; state.actionReq = {}; serverActionReq = {};
-      state.directive = 'סבב הפעולות בוטל על ידי המנהל'; commitState();
-    };
+    document.querySelectorAll('.game-mode-btn').forEach(btn => btn.onclick = () => startGameMode(btn.dataset.gameMode));
+    document.getElementById('executeBatchNowBtn').onclick = () => { if(isHost() && state.pendingBatch){ saveUndo(); applyBatchReveal(state.pendingBatch); } };
+    document.getElementById('hostBatchContinueBanner').onclick = () => { if(isHost() && state.pendingBatch){ saveUndo(); applyBatchReveal(state.pendingBatch); } };
+    document.getElementById('cancelBatchBtn').onclick = () => { if(!isHost())return; saveUndo(); state.pendingBatch=null; state.actionReq={}; serverActionReq={}; state.directive='סבב הפעולות בוטל על ידי המנהל'; commitState(); };
     document.getElementById('chatToggleBtn').onclick=()=>{chatOpen=!chatOpen;document.getElementById('chatPanel').classList.toggle('hidden',!chatOpen);if(chatOpen)document.getElementById('chatUnreadBadge').classList.add('hidden');};
     document.getElementById('closeChatBtn').onclick=()=>{chatOpen=false;document.getElementById('chatPanel').classList.add('hidden');};
-    document.getElementById('chatForm').onsubmit=e=>{
-      e.preventDefault();
-      const inp=document.getElementById('chatInput'), txt=inp.value.trim();
-      if(!txt)return;
-      if(chatRef) chatRef.push({ senderId:clientId, name:playerName, text:txt, at:Date.now() });
-      else showToast('יש להיכנס לחדר כדי לשלוח הודעות');
-      inp.value='';
-    };
+    document.getElementById('chatForm').onsubmit=e=>{e.preventDefault();const inp=document.getElementById('chatInput'),txt=inp.value.trim();if(!txt)return;if(chatRef)chatRef.push({senderId:clientId,name:playerName,text:txt,at:Date.now()});else showToast('יש להיכנס לחדר כדי לשלוח הודעות');inp.value='';};
     document.getElementById('closeActionAlertBtn').onclick=()=>{const m=document.getElementById('actionAlertModal');m.classList.add('hidden');m.classList.remove('flex');};
     document.getElementById('confirmYesBtn').onclick=()=>{const m=document.getElementById('confirmModal');m.classList.add('hidden');m.classList.remove('flex');if(pendingAction&&pendingAction.run)pendingAction.run();pendingAction=null;};
     document.getElementById('confirmNoBtn').onclick=()=>{const m=document.getElementById('confirmModal');m.classList.add('hidden');m.classList.remove('flex');pendingAction=null;showToast('אז תסביר את עצמך שוב בצורה שאני אבין',3200);};
@@ -1037,37 +1086,26 @@
     document.getElementById('endGameHeaderBtn').onclick=openEndGameModal;
     document.getElementById('endGamePanelBtn').onclick=()=>{document.getElementById('hostPanel').classList.add('hidden');openEndGameModal();};
     document.getElementById('cancelEndGameBtn').onclick=()=>{const m=document.getElementById('endGameModal');m.classList.add('hidden');m.classList.remove('flex');};
-    document.getElementById('confirmWinnerBtn').onclick=()=>{
-      if(!isHost()) return;
-      const winId = document.getElementById('winnerSelect').value, winner = playersList.find(p=>p.id===winId); if(!winner) return;
-      const m=document.getElementById('endGameModal'); m.classList.add('hidden'); m.classList.remove('flex');
-      saveUndo(); state.winnerInfo = { id:winner.id, name:winner.name, note:'הוכרז על ידי המנהל', announcedAt:Date.now() };
-      state.directive = `המשחק הסתיים! המנצח: ${winner.name}`; commitState();
-    };
-    document.getElementById('startNewGameYesBtn').onclick=()=>{
-      if(!isHost()) return;
-      const m=document.getElementById('winnerBannerOverlay'); m.classList.add('hidden'); m.classList.remove('flex');
-      saveUndo(); state.deck=createDeck(); state.cards=[]; state.actionReq={}; state.pendingBatch=null; state.lastExecutedBatchId=''; state.revealAllHands=false; state.winnerInfo=null;
-      state.directive='משחק חדש התחיל — מחכה לחלוקת המנהל'; commitState();
-    };
+    document.getElementById('confirmWinnerBtn').onclick=()=>{if(!isHost())return;const winId=document.getElementById('winnerSelect').value,winner=playersList.find(p=>p.id===winId);if(!winner)return;const m=document.getElementById('endGameModal');m.classList.add('hidden');m.classList.remove('flex');saveUndo();state.winnerInfo={id:winner.id,name:winner.name,note:'הוכרז על ידי המנהל',announcedAt:Date.now()};state.directive=`המשחק הסתיים! המנצח: ${winner.name}`;commitState();};
+    document.getElementById('startNewGameYesBtn').onclick=()=>{if(!isHost())return;const m=document.getElementById('winnerBannerOverlay');m.classList.add('hidden');m.classList.remove('flex');startGameMode(state.gameMode||'free');};
     document.getElementById('startNewGameNoBtn').onclick=()=>{const m=document.getElementById('winnerBannerOverlay');m.classList.add('hidden');m.classList.remove('flex');};
     document.getElementById('closeWinnerOverlayBtn').onclick=()=>{const m=document.getElementById('winnerBannerOverlay');m.classList.add('hidden');m.classList.remove('flex');};
-    document.getElementById('reqDiscardTargetBtn').onclick=()=>{if(!isHost())return;const id=document.getElementById('dealPlayerSelect').value, p=playersList.find(x=>x.id===id), a=parseInt(document.getElementById('dealAmountInput').value,10)||1;if(!p)return;startActionRequest([id],'discard',a,`דרישה מ-${p.name}: לזרוק ${a} קלפים לפח אשפה`);};
-    document.getElementById('reqRevealTargetBtn').onclick=()=>{if(!isHost())return;const id=document.getElementById('dealPlayerSelect').value, p=playersList.find(x=>x.id===id), a=parseInt(document.getElementById('dealAmountInput').value,10)||1;if(!p)return;startActionRequest([id],'reveal',a,`דרישה מ-${p.name}: לחשוף ${a} קלפים`);};
-    document.getElementById('reqPassTargetBtn').onclick=()=>{if(!isHost())return;const id=document.getElementById('dealPlayerSelect').value, p=playersList.find(x=>x.id===id), a=parseInt(document.getElementById('dealAmountInput').value,10)||1;if(!p)return;startActionRequest([id],'pass',a,`דרישה מ-${p.name}: להעביר ${a} קלפים לשחקן אחר`);};
+    document.getElementById('reqDiscardTargetBtn').onclick=()=>{if(!isHost())return;const id=document.getElementById('dealPlayerSelect').value,p=playersList.find(x=>x.id===id),a=parseInt(document.getElementById('dealAmountInput').value,10)||1;if(!p)return;startActionRequest([id],'discard',a,`דרישה מ-${p.name}: לזרוק ${a} קלפים לפח אשפה`);};
+    document.getElementById('reqRevealTargetBtn').onclick=()=>{if(!isHost())return;const id=document.getElementById('dealPlayerSelect').value,p=playersList.find(x=>x.id===id),a=parseInt(document.getElementById('dealAmountInput').value,10)||1;if(!p)return;startActionRequest([id],'reveal',a,`דרישה מ-${p.name}: לחשוף ${a} קלפים`);};
+    document.getElementById('reqPassTargetBtn').onclick=()=>{if(!isHost())return;const id=document.getElementById('dealPlayerSelect').value,p=playersList.find(x=>x.id===id),a=parseInt(document.getElementById('dealAmountInput').value,10)||1;if(!p)return;startActionRequest([id],'pass',a,`דרישה מ-${p.name}: להעביר ${a} קלפים לשחקן אחר`);};
     document.getElementById('reqDiscardAllBtn').onclick=()=>{if(!isHost())return;startActionRequest(playersList.map(p=>p.id),'discard',1,'הוראת מנהל: כל השחקנים (כולל המנהל) צריכים לזרוק קלף 1');};
     document.getElementById('reqRevealAllBtn').onclick=()=>{if(!isHost())return;startActionRequest(playersList.map(p=>p.id),'reveal',1,'הוראת מנהל: כל השחקנים (כולל המנהל) צריכים לחשוף קלף 1');};
     document.getElementById('clearReqBtn').onclick=()=>{if(!isHost())return;saveUndo();state.actionReq={};state.pendingBatch=null;state.directive='דרישות השחקנים בוטלו';commitState();};
     document.getElementById('dealToPlayerBtn').onclick=()=>dealToPlayer(document.getElementById('dealPlayerSelect').value,parseInt(document.getElementById('dealAmountInput').value,10)||1);
     document.getElementById('dealAllBtn').onclick=()=>{if(!isHost())return;const a=parseInt(document.getElementById('dealAmountInput').value,10)||1;saveUndo();playersList.forEach(p=>dealToPlayerNoSave(p.id,a));state.directive=`חולקו ${a} קלפים לכל השחקנים`;commitState();};
-    document.getElementById('collectTargetHandBtn').onclick=()=>{if(!isHost())return;const id=document.getElementById('dealPlayerSelect').value, p=playersList.find(x=>x.id===id);if(!p)return;saveUndo();const hand=state.cards.filter(c=>c.owner===id);state.cards=state.cards.filter(c=>c.owner!==id);hand.forEach(c=>state.deck.push({id:c.id,suit:c.suit,rank:c.rank}));state.directive=`היד של ${p.name} נאספה לקופה`;commitState();};
+    document.getElementById('collectTargetHandBtn').onclick=()=>{if(!isHost())return;const id=document.getElementById('dealPlayerSelect').value,p=playersList.find(x=>x.id===id);if(!p)return;saveUndo();const hand=state.cards.filter(c=>c.owner===id);state.cards=state.cards.filter(c=>c.owner!==id);hand.forEach(c=>state.deck.push({id:c.id,suit:c.suit,rank:c.rank}));state.directive=`היד של ${p.name} נאספה לקופה`;commitState();};
     document.getElementById('openOneFaceUpBtn').onclick=()=>openCenter(1,true);
     document.getElementById('openThreeFaceUpBtn').onclick=()=>openCenter(3,true);
     document.getElementById('openOneFaceDownBtn').onclick=()=>openCenter(1,false);
     document.getElementById('openThreeFaceDownBtn').onclick=()=>openCenter(3,false);
     document.getElementById('revealCenterAllBtn').onclick=()=>{if(!isHost())return;saveUndo();state.cards.filter(c=>c.owner==='community').forEach(c=>c.faceUp=true);state.directive='כל הקלפים במרכז נחשפו';commitState();};
     document.getElementById('toggleRevealHandsBtn').onclick=()=>{if(!isHost())return;saveUndo();state.revealAllHands=!state.revealAllHands;state.directive=state.revealAllHands?'המנהל חשף את כל הידיים':'הידיים חזרו להיות פרטיות';commitState();};
-    document.getElementById('nextTurnBtn').onclick=()=>{if(!isHost()||!playersList.length)return;saveUndo();const idx=playersList.findIndex(p=>p.id===state.activeTurnId), next=playersList[(idx+1)%playersList.length];state.activeTurnId=next.id;state.directive=`תור ${next.name}`;commitState();};
+    document.getElementById('nextTurnBtn').onclick=()=>{if(!isHost()||!playersList.length)return;saveUndo();const idx=playersList.findIndex(p=>p.id===state.activeTurnId),next=playersList[(idx+1)%playersList.length];state.activeTurnId=next.id;state.directive=`תור ${next.name}`;commitState();};
     document.getElementById('shuffleDeckBtn').onclick=()=>{if(!isHost())return;saveUndo();state.deck=shuffleArray(state.deck);state.directive='הקופה עורבבה';commitState();};
     document.getElementById('recycleDiscardBtn').onclick=()=>{if(!isHost())return;saveUndo();const disc=state.cards.filter(c=>c.owner==='discard');state.cards=state.cards.filter(c=>c.owner!=='discard');disc.forEach(c=>state.deck.push({id:c.id,suit:c.suit,rank:c.rank}));state.deck=shuffleArray(state.deck);state.directive='הקלפים מפח האשפה הוחזרו לקופה';commitState();};
     document.getElementById('collectAllBtn').onclick=()=>{if(!isHost())return;saveUndo();state.cards.forEach(c=>state.deck.push({id:c.id,suit:c.suit,rank:c.rank}));state.cards=[];state.actionReq={};state.pendingBatch=null;state.directive='כל הקלפים נאספו לקופה';commitState();};
